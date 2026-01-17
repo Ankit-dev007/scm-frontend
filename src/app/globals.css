@@ -1,0 +1,83 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --foreground-rgb: 0, 0, 0;
+  --background-start-rgb: 255, 255, 255;
+  --background-end-rgb: 255, 255, 255;
+
+  /* Brand Colors */
+  --primary-gold: #D4AF37;
+  --primary-gold-dark: #AA8C2C;
+
+  /* Spacing Scale */
+  --spacing-xs: 0.5rem;
+  /* 8px */
+  --spacing-sm: 0.75rem;
+  /* 12px */
+  --spacing-md: 1rem;
+  /* 16px */
+  --spacing-lg: 1.5rem;
+  /* 24px */
+  --spacing-xl: 2rem;
+  /* 32px */
+  --spacing-2xl: 3rem;
+  /* 48px */
+
+  /* Typography Scale */
+  --text-xs: 0.625rem;
+  /* 10px */
+  --text-sm: 0.75rem;
+  /* 12px */
+  --text-base: 0.875rem;
+  /* 14px */
+  --text-lg: 1rem;
+  /* 16px */
+  --text-xl: 1.25rem;
+  /* 20px */
+  --text-2xl: 1.5rem;
+  /* 24px */
+  --text-3xl: 1.875rem;
+  /* 30px */
+}
+
+body {
+  color: rgb(var(--foreground-rgb));
+  /* Neutral background for desktop view to highlight the mobile container */
+  background-color: #f3f4f6;
+}
+
+@layer utilities {
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  /* Global Link Reset */
+  a {
+    text-decoration: none;
+    color: inherit;
+  }
+
+  .text-gold {
+    color: var(--primary-gold);
+  }
+
+  .bg-gold {
+    background-color: var(--primary-gold);
+  }
+
+  .border-gold {
+    border-color: var(--primary-gold);
+  }
+
+  .hover\:bg-gold-dark:hover {
+    background-color: var(--primary-gold-dark);
+  }
+
+}
