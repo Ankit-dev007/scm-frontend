@@ -2,7 +2,7 @@
 
 import { useState, Suspense } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
-import api from '../../lib/api';
+import api from '../../../lib/api';
 
 function OrderForm() {
   const searchParams = useSearchParams();

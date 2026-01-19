@@ -2,20 +2,21 @@
 
 import { use } from 'react';
 import { notFound } from 'next/navigation';
-import ProductCard from '../../../components/ProductCard';
-import { dummyProducts, dummyCategories } from '../../../data/dummyProducts';
+import ProductCard from '../../../../components/ProductCard';
+import { useStorage } from '@/context/StorageContext';
 
 export default function CategoryPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
+  const { products: allProducts, categories } = useStorage();
 
   // 1. Find the Category Details (for the title)
-  const categoryInfo = dummyCategories.find(c => c.slug === slug);
+  const categoryInfo = categories.find(c => c.slug === slug);
   const pageTitle = categoryInfo ? categoryInfo.name : slug.replace('-', ' ');
 
   // 2. Filter Products
   const products = slug === 'all' 
-      ? dummyProducts 
-      : dummyProducts.filter(p => p.category.slug === slug);
+      ? allProducts 
+      : allProducts.filter(p => p.category.slug === slug);
 
   return (
     <div className="bg-white min-h-screen pb-12">
@@ -31,7 +32,7 @@ export default function CategoryPage({ params }: { params: Promise<{ slug: strin
       <section className="px-4 py-5">
         {products.length > 0 ? (
             <div className="grid grid-cols-2 gap-x-3 gap-y-5">
-            {products.map((product: any) => (
+            {products.map((product) => (
                 <ProductCard key={product._id} product={product} />
             ))}
             </div>

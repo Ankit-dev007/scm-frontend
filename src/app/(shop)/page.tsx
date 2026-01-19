@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import ProductCard from '../components/ProductCard';
-import CategoryPills from '../components/CategoryPills';
-import { dummyProducts } from '../data/dummyProducts';
+import ProductCard from '../../components/ProductCard';
+import CategoryPills from '../../components/CategoryPills'; // Fixed import path
+import { useStorage } from '@/context/StorageContext';
 
 export default function Home() {
-  const products = dummyProducts;
+  const { products } = useStorage();
+  
   return (
     <div className="bg-white min-h-screen">
       

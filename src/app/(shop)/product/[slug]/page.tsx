@@ -2,14 +2,15 @@
 
 import { use } from 'react';
 import Link from 'next/link';
-import { dummyProducts } from '../../../data/dummyProducts';
+import { useStorage } from '@/context/StorageContext';
 import { HiArrowLeft, HiHeart, HiStar, HiShoppingBag, HiShieldCheck } from 'react-icons/hi';
 
 export default function ProductPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
+  const { products } = useStorage();
 
-  // 1. Find Product Directly
-  const product = dummyProducts.find(p => p.slug === slug);
+  // Find Product from Context
+  const product = products.find(p => p.slug === slug);
 
   if (!product) {
       return (

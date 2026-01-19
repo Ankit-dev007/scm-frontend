@@ -1,273 +1,136 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import api from '../../../lib/api';
+import Link from 'next/link';
+import { useStorage } from '@/context/StorageContext';
+import { useState } from 'react';
+import AdminCard from '@/components/admin/AdminCard';
+import { HiPlus, HiPencilAlt, HiTrash, HiSearch, HiFilter } from 'react-icons/hi';
 
-export default function AdminProducts() {
-  const [products, setProducts] = useState([]);
-  const [categories, setCategories] = useState([]);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingId, setEditingId] = useState<string | null>(null);
+export default function ProductsPage() {
+  const { products, deleteProduct } = useStorage();
+  const [searchTerm, setSearchTerm] = useState('');
 
-  const [formData, setFormData] = useState({
-      name: '',
-      price: 0,
-      description: '',
-      category: '',
-      image: '',
-  });
-  const [uploading, setUploading] = useState(false);
-
-  const fetchProducts = async () => {
-    try {
-        // Fetch all products (pagination might be an issue, typically admins need search or table pagination)
-        // For MVP, fetch pageSize 100?
-        const { data } = await api.get('/products?pageNumber=1'); 
-        setProducts(data.products); 
-    } catch (error) {
-        console.error(error);
-    }
-  };
-
-  const fetchCategories = async () => {
-      try {
-          const { data } = await api.get('/categories');
-          setCategories(data);
-      } catch (error) {
-          console.error(error);
-      }
-  };
-
-  useEffect(() => {
-    fetchProducts();
-    fetchCategories();
-  }, []);
-
-  const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-      const file = e.target.files?.[0];
-      if (file) {
-          const formData = new FormData();
-          formData.append('image', file);
-          setUploading(true);
-          try {
-              const { data } = await api.post('/upload', formData, {
-                  headers: { 'Content-Type': 'multipart/form-data' }
-              });
-              setFormData((prev) => ({ ...prev, image: data }));
-          } catch (error) {
-              console.error(error);
-              alert('Image upload failed');
-          } finally {
-              setUploading(false);
-          }
-      }
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    try {
-        const productData = {
-            ...formData,
-            images: formData.image ? [formData.image] : []
-        };
-
-        if (editingId) {
-            await api.put(`/products/${editingId}`, productData);
-        } else {
-            await api.post('/products', productData);
-        }
-        setIsModalOpen(false);
-        setEditingId(null);
-        setFormData({ name: '', price: 0, description: '', category: '', image: '' });
-        fetchProducts();
-    } catch (error) {
-        console.error(error);
-        alert('Error saving product');
-    }
-  };
-
-  const handleDelete = async (id: string) => {
-      if (confirm('Delete product?')) {
-          try {
-              await api.delete(`/products/${id}`);
-              fetchProducts();
-          } catch (error) {
-              console.error(error);
-              alert('Error deleting product');
-          }
-      }
-  };
-
-  const openEdit = (product: any) => {
-      setEditingId(product._id);
-      setFormData({
-          name: product.name,
-          price: product.price,
-          description: product.description,
-          category: product.category?._id || product.category, // Handle populate or ID
-          image: product.images?.[0] || ''
-      });
-      setIsModalOpen(true);
-  };
+  const filteredProducts = products.filter(p => 
+    p.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    p.category.name.toLowerCase().includes(searchTerm.toLowerCase())
+  );
 
   return (
-    <div>
-       <div className="flex justify-between items-center mb-8">
-           <h1 className="text-3xl font-serif font-bold text-gray-900">Manage Products</h1>
-           <button 
-             onClick={() => {
-                 setEditingId(null);
-                 setFormData({ name: '', price: 0, description: '', category: '', image: '' });
-                 setIsModalOpen(true);
-             }}
-             className="bg-gold text-white px-4 py-2 rounded hover:bg-gold-dark"
-           >
-               + Add Product
-           </button>
-       </div>
+    <div className="space-y-8">
+      <div className="flex justify-between items-end">
+        <div>
+            <h1 className="text-2xl font-serif font-bold text-gray-900">Products</h1>
+            <p className="text-sm text-gray-500 mt-1">Manage your store's inventory</p>
+        </div>
+        <Link 
+            href="/admin/products/add"
+            className="inline-flex items-center justify-center px-6 py-2.5 text-sm font-medium rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white shadow-[0_4px_14px_0_rgba(79,70,229,0.4)] hover:shadow-[0_6px_20px_rgba(79,70,229,0.23)] transition-all transform hover:-translate-y-0.5"
+        >
+            <HiPlus className="w-5 h-5 mr-2" />
+            Add Product
+        </Link>
+      </div>
 
-       {/* Modal */}
-       {isModalOpen && (
-           <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-               <div className="bg-white rounded-lg p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
-                   <h2 className="text-2xl font-bold mb-6">{editingId ? 'Edit Product' : 'Add New Product'}</h2>
-                   <form onSubmit={handleSubmit} className="space-y-4">
-                       <div>
-                           <label className="block text-sm font-medium mb-1">Name</label>
-                           <input 
-                             type="text"
-                             required
-                             className="w-full border p-2 rounded"
-                             value={formData.name}
-                             onChange={(e) => setFormData({...formData, name: e.target.value})}
-                           />
-                       </div>
-                       <div className="grid grid-cols-2 gap-4">
-                           <div>
-                               <label className="block text-sm font-medium mb-1">Price</label>
-                               <input 
-                                 type="number"
-                                 required
-                                 className="w-full border p-2 rounded"
-                                 value={formData.price}
-                                 onChange={(e) => setFormData({...formData, price: Number(e.target.value)})}
-                               />
-                           </div>
-                           <div>
-                               <label className="block text-sm font-medium mb-1">Category</label>
-                               <select
-                                 required
-                                 className="w-full border p-2 rounded"
-                                 value={formData.category}
-                                 onChange={(e) => setFormData({...formData, category: e.target.value})}
-                               >
-                                   <option value="">Select Category</option>
-                                   {categories.map((c: any) => (
-                                       <option key={c._id} value={c._id}>{c.name}</option>
-                                   ))}
-                               </select>
-                           </div>
-                       </div>
-                       
-                       <div>
-                           <label className="block text-sm font-medium mb-1">Description</label>
-                           <textarea
-                             required
-                             rows={3}
-                             className="w-full border p-2 rounded"
-                             value={formData.description}
-                             onChange={(e) => setFormData({...formData, description: e.target.value})}
-                           />
-                       </div>
+      <AdminCard className="p-0 overflow-hidden border border-gray-100 shadow-[0_2px_10px_rgba(0,0,0,0.02)]">
+        {/* Search & Filter Bar */}
+        <div className="p-5 border-b border-gray-50 bg-white flex flex-col md:flex-row gap-4 justify-between items-center">
+            <div className="relative w-full md:w-96">
+                <HiSearch className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                <input 
+                    type="text" 
+                    placeholder="Search products..." 
+                    className="w-full pl-10 pr-4 py-2.5 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 bg-gray-50/50 focus:bg-white transition-all text-sm"
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                />
+            </div>
+            <button className="flex items-center gap-2 px-4 py-2.5 border border-gray-200 rounded-lg text-sm font-medium text-gray-600 hover:bg-gray-50 bg-white shadow-sm transition-all">
+                <HiFilter className="w-4 h-4 text-gray-400" />
+                Filter
+            </button>
+        </div>
 
-                       <div>
-                           <label className="block text-sm font-medium mb-1">Image</label>
-                           <div className="flex items-center space-x-4">
-                               <input 
-                                 type="file"
-                                 onChange={handleUpload}
-                                 className="block w-full text-sm text-gray-500
-                                   file:mr-4 file:py-2 file:px-4
-                                   file:rounded-full file:border-0
-                                   file:text-sm file:font-semibold
-                                   file:bg-gold file:text-white
-                                   hover:file:bg-gold-dark
-                                 "
-                               />
-                               {uploading && <span className="text-gray-500 text-sm">Uploading...</span>}
-                           </div>
-                           {formData.image && (
-                               <div className="mt-2 h-20 w-20 relative">
-                                   <img src={formData.image} alt="Preview" className="h-full w-full object-cover rounded" />
-                               </div>
-                           )}
-                       </div>
-
-                       <div className="flex justify-end space-x-4 mt-6">
-                           <button 
-                             type="button"
-                             onClick={() => setIsModalOpen(false)}
-                             className="px-4 py-2 border rounded hover:bg-gray-100"
-                           >
-                               Cancel
-                           </button>
-                           <button 
-                             type="submit"
-                             disabled={uploading}
-                             className="px-6 py-2 bg-gold text-white rounded hover:bg-gold-dark disabled:opacity-50"
-                           >
-                               {editingId ? 'Update' : 'Create'}
-                           </button>
-                       </div>
-                   </form>
-               </div>
-           </div>
-       )}
-
-       {/* Table */}
-       <div className="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden">
-        <table className="min-w-full divide-y divide-gray-200">
-          <thead className="bg-gray-50">
-            <tr>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Product</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Price</th>
-              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Category</th>
-              <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-            </tr>
-          </thead>
-          <tbody className="bg-white divide-y divide-gray-200">
-            {products.map((product: any) => (
-              <tr key={product._id}>
-                <td className="px-6 py-4 whitespace-nowrap">
-                    <div className="flex items-center">
-                        <div className="h-10 w-10 flex-shrink-0">
-                            {product.images?.[0] ? (
-                                <img className="h-10 w-10 rounded-full object-cover" src={product.images[0]} alt="" />
-                            ) : (
-                                <div className="h-10 w-10 rounded-full bg-gray-200"></div>
-                            )}
-                        </div>
-                        <div className="ml-4">
-                            <div className="text-sm font-medium text-gray-900">{product.name}</div>
-                        </div>
-                    </div>
-                </td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">₹{product.price}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">{product.category?.name || 'Uncategorized'}</td>
-                <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                  <button onClick={() => openEdit(product)} className="text-indigo-600 hover:text-indigo-900 mr-4">Edit</button>
-                  <button onClick={() => handleDelete(product._id)} className="text-red-600 hover:text-red-900">Delete</button>
-                </td>
-              </tr>
-            ))}
-             {products.length === 0 && (
-                <tr>
-                    <td colSpan={4} className="px-6 py-4 text-center text-gray-500">No products found.</td>
-                </tr>
-            )}
-          </tbody>
-        </table>
-       </div>
+        <div className="overflow-x-auto">
+            <table className="w-full text-left">
+                <thead className="bg-gray-50/50 text-[10px] uppercase tracking-widest font-bold text-gray-500 border-b border-gray-100">
+                    <tr>
+                        <th className="px-6 py-4">Product</th>
+                        <th className="px-6 py-4">Category</th>
+                        <th className="px-6 py-4">Price</th>
+                        <th className="px-6 py-4">Status</th>
+                        <th className="px-6 py-4 text-right">Actions</th>
+                    </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-50">
+                    {filteredProducts.map((product) => (
+                        <tr key={product._id} className="hover:bg-gray-50/80 transition-colors group">
+                            <td className="px-6 py-4">
+                                <div className="flex items-center gap-4">
+                                    <div className="w-12 h-12 rounded-lg bg-gray-100 p-0.5 border border-gray-200 overflow-hidden shrink-0 shadow-sm">
+                                        <img src={product.images[0]} alt="" className="w-full h-full object-cover rounded-md" />
+                                    </div>
+                                    <div>
+                                        <p className="font-bold text-gray-900 line-clamp-1">{product.name}</p>
+                                        <p className="text-xs text-gray-400 font-mono mt-0.5">ID: {product._id.slice(-6)}</p>
+                                    </div>
+                                </div>
+                            </td>
+                            <td className="px-6 py-4">
+                                <span className="inline-flex items-center px-2.5 py-1 rounded-md text-xs font-medium bg-gray-100/80 text-gray-600 border border-gray-200/50">
+                                    {product.category.name}
+                                </span>
+                            </td>
+                            <td className="px-6 py-4">
+                                <div>
+                                    <span className="font-bold text-gray-900 font-mono tracking-tight">₹{product.price.toLocaleString()}</span>
+                                    {product.mrp && <span className="text-xs text-gray-400 line-through ml-2">₹{product.mrp}</span>}
+                                </div>
+                            </td>
+                            <td className="px-6 py-4">
+                                <span className="flex items-center gap-2 text-xs font-medium text-green-700 bg-green-50 w-fit px-2.5 py-1 rounded-full border border-green-100">
+                                   <span className="w-1.5 h-1.5 rounded-full bg-green-500 animate-pulse"></span>
+                                   Active
+                                </span>
+                            </td>
+                            <td className="px-6 py-4 text-right">
+                                <div className="flex items-center justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                                    <Link 
+                                        href={`/admin/products/${product._id}/edit`}
+                                        className="p-2 text-gray-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-colors"
+                                        title="Edit"
+                                    >
+                                        <HiPencilAlt className="w-5 h-5" />
+                                    </Link>
+                                    <button 
+                                        onClick={() => {
+                                            if(confirm('Are you sure?')) deleteProduct(product._id);
+                                        }}
+                                        className="p-2 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                        title="Delete"
+                                    >
+                                        <HiTrash className="w-5 h-5" />
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                    ))}
+                    {filteredProducts.length === 0 && (
+                        <tr>
+                            <td colSpan={5} className="px-6 py-16 text-center">
+                                <div className="flex flex-col items-center justify-center text-gray-400">
+                                    <div className="w-16 h-16 bg-gray-50 rounded-full flex items-center justify-center mb-4">
+                                        <HiSearch className="w-8 h-8 text-gray-300" />
+                                    </div>
+                                    <p className="text-base font-medium text-gray-900">No products found</p>
+                                    <p className="text-sm">Try adjusting your search terms or add a new product.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    )}
+                </tbody>
+            </table>
+        </div>
+      </AdminCard>
     </div>
   );
 }
